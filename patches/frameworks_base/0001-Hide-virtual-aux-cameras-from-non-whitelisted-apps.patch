@@ -1,6 +1,6 @@
-From 86685bd1092960ea973eba90c16393a5cbab351e Mon Sep 17 00:00:00 2001
+From 6a9dbe4b3fdca1e13e440e6027c4d6a25cb8aa76 Mon Sep 17 00:00:00 2001
 From: lisa build kit <dev@local>
-Date: Thu, 5 Nov 2026 10:47:55 -0800
+Date: Wed, 9 Dec 2026 00:48:31 +0300
 Subject: [PATCH] camera2: hide virtual aux camera IDs from non-whitelisted
  apps
 
@@ -23,26 +23,24 @@ When the setting is unset, vendor.camera.aux.hiddenids is used (default
 Requires the device tree to set in vendor.prop:
     vendor.camera.aux.packagelist=com.android.camera
 Without that property the behaviour is unchanged (all IDs exposed).
-
-Change-Id: I8e5a4c52834eb4abbd3f0aa0259f05c7ce3f7b1f
 ---
  .../hardware/camera2/CameraManager.java       | 44 +++++++++++++++++--
  1 file changed, 41 insertions(+), 3 deletions(-)
 
 diff --git a/core/java/android/hardware/camera2/CameraManager.java b/core/java/android/hardware/camera2/CameraManager.java
-index 5cd5ecd7beda..bbec227db7f5 100644
+index f833793a3..6b9b703bf 100644
 --- a/core/java/android/hardware/camera2/CameraManager.java
 +++ b/core/java/android/hardware/camera2/CameraManager.java
-@@ -36,6 +36,8 @@ import android.annotation.SystemApi;
+@@ -36,6 +36,8 @@ import android.annotation.SuppressLint;
+ import android.annotation.SystemApi;
  import android.annotation.SystemService;
  import android.annotation.TestApi;
- import android.app.ActivityManager;
 +import android.app.ActivityThread;
 +import android.app.Application;
- import android.app.CameraCompatTaskInfo;
- import android.app.TaskInfo;
  import android.app.compat.CompatChanges;
-@@ -81,6 +83,7 @@ import android.os.RemoteException;
+ import android.companion.virtual.VirtualDeviceManager;
+ import android.compat.annotation.ChangeId;
+@@ -75,6 +77,7 @@ import android.os.RemoteException;
  import android.os.ServiceManager;
  import android.os.ServiceSpecificException;
  import android.os.SystemProperties;
@@ -50,7 +48,7 @@ index 5cd5ecd7beda..bbec227db7f5 100644
  import android.text.TextUtils;
  import android.util.ArrayMap;
  import android.util.ArraySet;
-@@ -2487,8 +2490,8 @@ public final class CameraManager {
+@@ -2515,8 +2518,8 @@ public final class CameraManager {
              try {
                  List<String> cameraIds = new ArrayList<>();
                  boolean exposeAuxCamera = Camera.shouldExposeAuxCamera();
@@ -60,7 +58,7 @@ index 5cd5ecd7beda..bbec227db7f5 100644
                      int status = mDeviceStatus.valueAt(i);
                      DeviceCameraInfo info = mDeviceStatus.keyAt(i);
                      if (status == ICameraServiceListener.STATUS_NOT_PRESENT
-@@ -2496,6 +2499,9 @@ public final class CameraManager {
+@@ -2524,6 +2527,9 @@ public final class CameraManager {
                              || shouldHideCamera(deviceId, devicePolicy, info)) {
                          continue;
                      }
@@ -70,7 +68,7 @@ index 5cd5ecd7beda..bbec227db7f5 100644
                      cameraIds.add(info.mCameraId);
                  }
                  return cameraIds.toArray(new String[0]);
-@@ -2507,6 +2513,37 @@ public final class CameraManager {
+@@ -2535,6 +2541,37 @@ public final class CameraManager {
              }
          }
  
@@ -108,7 +106,7 @@ index 5cd5ecd7beda..bbec227db7f5 100644
          private Set<Set<String>> extractConcurrentCameraIdListLocked(int deviceId,
                  int devicePolicy) {
              Set<Set<String>> concurrentCameraIds = new ArraySet<>();
-@@ -3073,8 +3110,9 @@ public final class CameraManager {
+@@ -3118,8 +3155,9 @@ public final class CameraManager {
          }
  
          private void onStatusChangedLocked(int status, DeviceCameraInfo info) {
@@ -121,5 +119,5 @@ index 5cd5ecd7beda..bbec227db7f5 100644
              }
  
 -- 
-2.43.0
+2.52.0.windows.1
 

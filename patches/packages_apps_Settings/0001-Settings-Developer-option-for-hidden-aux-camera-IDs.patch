@@ -1,9 +1,9 @@
-From 462c22655a4190d1924e879a7a9014aae508ac53 Mon Sep 17 00:00:00 2001
-From: builder <builder@localhost>
-Date: Tue, 8 Dec 2026 15:31:20 +0300
+From b6d53b0fd382bdcf2c80266169eba6cb7a7b523e Mon Sep 17 00:00:00 2001
+From: lisa build kit <dev@local>
+Date: Wed, 9 Dec 2026 00:46:42 +0300
 Subject: [PATCH] Settings: Developer option for hidden aux camera IDs
 
-Adds a "Hidden aux camera IDs" text field to Developer options,
+Adds a Hidden aux camera IDs text field to Developer options,
 stored in Settings.Global camera_aux_hidden_ids and read by the patched
 CameraManager. Lets the user change which virtual/auxiliary Xiaomi
 camera IDs are hidden from apps outside vendor.camera.aux.packagelist
@@ -11,37 +11,35 @@ at runtime; the vendor.camera.aux.hiddenids property (default 5,6)
 remains the fallback when the setting is unset, an empty value hides
 nothing, and entering "default" removes the override again. Takes
 effect without a reboot.
-
-Change-Id: I5d22098e09924a8d051f3f5cf94d6a885427ea73
 ---
  res/values/strings.xml                        |   7 ++
  res/xml/development_settings.xml              |   6 +
  ...ameraAuxHiddenIdsPreferenceController.java | 116 ++++++++++++++++++
  .../DevelopmentSettingsDashboardFragment.java |   1 +
  4 files changed, 130 insertions(+)
- create mode 100755 src/com/android/settings/development/CameraAuxHiddenIdsPreferenceController.java
+ create mode 100644 src/com/android/settings/development/CameraAuxHiddenIdsPreferenceController.java
 
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index ccc591fa44d..df0f1b71875 100644
+index a84186b..93efcd4 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -14949,4 +14949,11 @@
-     <string name="safety_center_device_finder_search_terms"></string>
-     <!-- Safety Center system component update search terms [CHAR LIMIT=NONE] -->
-     <string name="safety_center_system_component_update_search_terms"></string>
+@@ -15590,4 +15590,11 @@
+     <!-- Search keywords for Human interface device access setting -->
+     <string name="keywords_access_hid">hid, human, access, device</string>
+     <!-- Access HID end -->
 +
 +    <!-- Hidden aux camera IDs developer option -->
 +    <string name="camera_aux_hidden_ids_title">Hidden aux camera IDs</string>
 +    <string name="camera_aux_hidden_ids_summary_default">%1$s (default from vendor.camera.aux.hiddenids)</string>
 +    <string name="camera_aux_hidden_ids_summary_none">Nothing hidden</string>
 +    <string name="camera_aux_hidden_ids_invalid">Enter digits separated by commas, or leave empty</string>
-+    <string name="camera_aux_hidden_ids_dialog_message">Enter camera IDs separated by commas (e.g. 5,6). Leave empty to hide nothing, or type “default” to restore the default list.</string>
++    <string name="camera_aux_hidden_ids_dialog_message">Enter camera IDs separated by commas (e.g. 5,6). Leave empty to hide nothing, or type \u201Cdefault\u201D to restore the default list.</string>
  </resources>
 diff --git a/res/xml/development_settings.xml b/res/xml/development_settings.xml
-index 5ce46b135f0..0b49367ac9b 100644
+index 9867b26..0b1bf35 100644
 --- a/res/xml/development_settings.xml
 +++ b/res/xml/development_settings.xml
-@@ -273,6 +273,12 @@
+@@ -239,6 +239,12 @@
              android:key="camera_laser_sensor_switch"
              android:title="@string/camera_laser_sensor_switch" />
  
@@ -55,8 +53,8 @@ index 5ce46b135f0..0b49367ac9b 100644
              android:key="feature_flags_dashboard"
              android:title="@string/feature_flags_dashboard_title"
 diff --git a/src/com/android/settings/development/CameraAuxHiddenIdsPreferenceController.java b/src/com/android/settings/development/CameraAuxHiddenIdsPreferenceController.java
-new file mode 100755
-index 00000000000..dbfb423e9b2
+new file mode 100644
+index 0000000..dbfb423
 --- /dev/null
 +++ b/src/com/android/settings/development/CameraAuxHiddenIdsPreferenceController.java
 @@ -0,0 +1,116 @@
@@ -177,10 +175,10 @@ index 00000000000..dbfb423e9b2
 +    }
 +}
 diff --git a/src/com/android/settings/development/DevelopmentSettingsDashboardFragment.java b/src/com/android/settings/development/DevelopmentSettingsDashboardFragment.java
-index 0495ee9e5e0..511872463f6 100644
+index 0d6ff75..6a8fb4a 100644
 --- a/src/com/android/settings/development/DevelopmentSettingsDashboardFragment.java
 +++ b/src/com/android/settings/development/DevelopmentSettingsDashboardFragment.java
-@@ -736,6 +736,7 @@ public class DevelopmentSettingsDashboardFragment extends RestrictedDashboardFra
+@@ -534,6 +534,7 @@ public class DevelopmentSettingsDashboardFragment extends RestrictedDashboardFra
          controllers.add(new AdbWirelessDebuggingPreferenceController(context, lifecycle));
          controllers.add(new AdbRootPreferenceController(context, fragment));
          controllers.add(new AdbAuthorizationTimeoutPreferenceController(context));
@@ -189,5 +187,5 @@ index 0495ee9e5e0..511872463f6 100644
          controllers.add(new LinuxTerminalPreferenceController(context));
          controllers.add(new BugReportInPowerPreferenceController(context));
 -- 
-2.43.0
+2.52.0.windows.1
 

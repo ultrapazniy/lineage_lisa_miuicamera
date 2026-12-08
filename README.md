@@ -1,6 +1,6 @@
-# LineageOS 23.2 for lisa with Xiaomi MiuiCamera
+# LineageOS 24.0 for lisa with Xiaomi MiuiCamera
 
-Build kit for **LineageOS 23.2 (Android 16)** on the **Xiaomi 11 Lite 5G NE (lisa)** with the
+Build kit for **LineageOS 24.0 (Android 17)** on the **Xiaomi 11 Lite 5G NE (lisa)** with the
 Xiaomi stock camera (MiuiCamera) integrated into the system, the same way PixelOS ships it.
 
 The build is signed with **your own release keys**. MiuiCamera is signed with your platform key,
@@ -14,9 +14,9 @@ during `repo sync`:
 
 | Repository | Branch | Change |
 |---|---|---|
-| [ultrapazniy/android_device_xiaomi_lisa](https://github.com/ultrapazniy/android_device_xiaomi_lisa) | `lineage-23.2-miuicamera` | Inherit `vendor/xiaomi/miuicamera-lisa` |
-| [ultrapazniy/android_device_xiaomi_sm8350-common](https://github.com/ultrapazniy/android_device_xiaomi_sm8350-common) | `lineage-23.2-miuicamera` | Drop the stub `camera_cnf.txt`; the camera package installs the real SenseTime license there |
-| [ultrapazniy/proprietary_vendor_xiaomi_miuicamera-lisa](https://github.com/ultrapazniy/proprietary_vendor_xiaomi_miuicamera-lisa) | `lineage-23.2-miuicamera` | MiuiCamera `overrides` Aperture, so the LineageOS camera is not shipped (the Quick Settings QR scanner tile goes with it) |
+| [ultrapazniy/android_device_xiaomi_lisa](https://github.com/ultrapazniy/android_device_xiaomi_lisa) | `lineage-24.0-miuicamera` | Inherit `vendor/xiaomi/miuicamera-lisa` |
+| [ultrapazniy/android_device_xiaomi_sm8350-common](https://github.com/ultrapazniy/android_device_xiaomi_sm8350-common) | `lineage-24.0-miuicamera` | Drop the stub `camera_cnf.txt`; the camera package installs the real SenseTime license there |
+| [ultrapazniy/proprietary_vendor_xiaomi_miuicamera-lisa](https://github.com/ultrapazniy/proprietary_vendor_xiaomi_miuicamera-lisa) | `lineage-24.0-miuicamera` | MiuiCamera `overrides` Aperture, so the LineageOS camera is not shipped (the Quick Settings QR scanner tile goes with it) |
 
 Everything else comes from upstream:
 
@@ -69,7 +69,7 @@ To update later: `bash build.sh all`.
 
 ### Existing LineageOS tree
 
-If you already have a LineageOS 23.2 tree with upstream device trees, run:
+If you already have a LineageOS 24.0 tree with upstream device trees, run:
 
 ```bash
 bash build.sh migrate sync
@@ -137,9 +137,9 @@ After upstream updates, typically monthly security patches, rebase both forks:
 
 ```bash
 cd ~/android/lineage/device/xiaomi/lisa     # and device/xiaomi/sm8350-common
-git fetch https://github.com/LineageOS/android_device_xiaomi_lisa lineage-23.2
+git fetch https://github.com/LineageOS/android_device_xiaomi_lisa lineage-24.0
 git rebase FETCH_HEAD
-git push -f https://github.com/ultrapazniy/android_device_xiaomi_lisa HEAD:lineage-23.2-miuicamera
+git push -f https://github.com/ultrapazniy/android_device_xiaomi_lisa HEAD:lineage-24.0-miuicamera
 ```
 
 ## Security

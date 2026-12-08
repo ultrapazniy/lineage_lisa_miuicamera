@@ -14,7 +14,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/config.sh"
 
 MANIFEST=lisa_miuicamera.xml
-FORK_BRANCH=lineage-23.2-miuicamera
+FORK_BRANCH=lineage-24.0-miuicamera
 FORKS=(
     "device/xiaomi/lisa ultrapazniy/android_device_xiaomi_lisa"
     "device/xiaomi/sm8350-common ultrapazniy/android_device_xiaomi_sm8350-common"

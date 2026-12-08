@@ -1,6 +1,6 @@
 # Shared settings; every variable can be overridden from the environment.
-SRC=${SRC:-$HOME/android/lineage}          # source tree (must be on a Linux filesystem, not /mnt/c or /mnt/d)
-BRANCH=${BRANCH:-lineage-23.2}
+SRC=${SRC:-$HOME/android/lineage-24}          # source tree (must be on a Linux filesystem, not /mnt/c or /mnt/d)
+BRANCH=${BRANCH:-lineage-24.0}
 DEVICE=${DEVICE:-lisa}
 KEYS=${KEYS:-$HOME/.android-certs}
 JOBS=${JOBS:-4}
