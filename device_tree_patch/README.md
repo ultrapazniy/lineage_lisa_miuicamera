@@ -26,9 +26,11 @@ so every app sees all 7 cameras and some crash opening the virtual ones.
 Two changes:
 1. `patches/frameworks_base/0001-...patch` (applied automatically by
    `build.sh build` via `git am`): instead of the stock Qualcomm
-   "truncate after 2 cameras" behaviour it skips only the IDs listed in
-   `vendor.camera.aux.hiddenids` (default `5,6`), so real cameras stay
-   visible to everyone.
+   "truncate after 2 cameras" behaviour it skips only the IDs configured
+   as hidden: the **Hidden aux camera IDs** developer option
+   (`Settings.Global camera_aux_hidden_ids`, editable at runtime) when set,
+   otherwise `vendor.camera.aux.hiddenids` (default `5,6`), so real
+   cameras stay visible to everyone.
 2. In the `sm8350-common` fork add to `vendor.prop`:
 
        vendor.camera.aux.packagelist=com.android.camera

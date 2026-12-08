@@ -1,5 +1,8 @@
+From 86685bd1092960ea973eba90c16393a5cbab351e Mon Sep 17 00:00:00 2001
 From: lisa build kit <dev@local>
-Subject: [PATCH] camera2: hide virtual aux camera IDs from non-whitelisted apps
+Date: Thu, 5 Nov 2026 10:47:55 -0800
+Subject: [PATCH] camera2: hide virtual aux camera IDs from non-whitelisted
+ apps
 
 Ports the Xiaomi/Qualcomm behaviour found in HyperOS OS2.0.8.0.UKOMIXM
 (lisa): virtual cameras (IDs 5 and 6 on lisa) are only exposed to
@@ -8,18 +11,46 @@ package com.android.camera). Other apps get a filtered camera ID list
 and no longer crash with "do not support any formats" when opening them.
 
 The stock Qualcomm behaviour truncated the list to the first two map
-entries (i == 2), which would also hide the real front camera; this
-patch instead skips only the IDs from vendor.camera.aux.hiddenids
-(default "5,6"), so all real cameras stay visible to every app.
+entries and dropped status updates of every camera with id >= 2, which
+would also hide the real front camera; instead only the IDs configured
+as hidden are dropped, so all real cameras stay visible to every app.
+
+The hidden ID list is runtime-configurable through the new "Hidden aux
+camera IDs" developer option (Settings.Global camera_aux_hidden_ids).
+When the setting is unset, vendor.camera.aux.hiddenids is used (default
+"5,6" for lisa). An empty list hides nothing.
 
 Requires the device tree to set in vendor.prop:
     vendor.camera.aux.packagelist=com.android.camera
 Without that property the behaviour is unchanged (all IDs exposed).
 
+Change-Id: I8e5a4c52834eb4abbd3f0aa0259f05c7ce3f7b1f
 ---
---- a/core/java/android/hardware/camera2/CameraManager.java	2026-11-05 10:32:05.855520800 -0800
-+++ b/core/java/android/hardware/camera2/CameraManager.java	2026-11-05 10:32:05.949520900 -0800
-@@ -2487,8 +2487,8 @@
+ .../hardware/camera2/CameraManager.java       | 44 +++++++++++++++++--
+ 1 file changed, 41 insertions(+), 3 deletions(-)
+
+diff --git a/core/java/android/hardware/camera2/CameraManager.java b/core/java/android/hardware/camera2/CameraManager.java
+index 5cd5ecd7beda..bbec227db7f5 100644
+--- a/core/java/android/hardware/camera2/CameraManager.java
++++ b/core/java/android/hardware/camera2/CameraManager.java
+@@ -36,6 +36,8 @@ import android.annotation.SystemApi;
+ import android.annotation.SystemService;
+ import android.annotation.TestApi;
+ import android.app.ActivityManager;
++import android.app.ActivityThread;
++import android.app.Application;
+ import android.app.CameraCompatTaskInfo;
+ import android.app.TaskInfo;
+ import android.app.compat.CompatChanges;
+@@ -81,6 +83,7 @@ import android.os.RemoteException;
+ import android.os.ServiceManager;
+ import android.os.ServiceSpecificException;
+ import android.os.SystemProperties;
++import android.provider.Settings;
+ import android.text.TextUtils;
+ import android.util.ArrayMap;
+ import android.util.ArraySet;
+@@ -2487,8 +2490,8 @@ public final class CameraManager {
              try {
                  List<String> cameraIds = new ArrayList<>();
                  boolean exposeAuxCamera = Camera.shouldExposeAuxCamera();
@@ -29,7 +60,7 @@ Without that property the behaviour is unchanged (all IDs exposed).
                      int status = mDeviceStatus.valueAt(i);
                      DeviceCameraInfo info = mDeviceStatus.keyAt(i);
                      if (status == ICameraServiceListener.STATUS_NOT_PRESENT
-@@ -2496,6 +2496,9 @@
+@@ -2496,6 +2499,9 @@ public final class CameraManager {
                              || shouldHideCamera(deviceId, devicePolicy, info)) {
                          continue;
                      }
@@ -39,23 +70,37 @@ Without that property the behaviour is unchanged (all IDs exposed).
                      cameraIds.add(info.mCameraId);
                  }
                  return cameraIds.toArray(new String[0]);
-@@ -2507,6 +2510,23 @@
+@@ -2507,6 +2513,37 @@ public final class CameraManager {
              }
          }
  
 +        /**
 +         * Virtual/auxiliary camera IDs hidden from apps that are not whitelisted
 +         * via vendor.camera.aux.packagelist (Xiaomi-style aux camera filtering).
-+         * Configured through vendor.camera.aux.hiddenids, default "5,6" for lisa.
++         * The list can be changed at runtime through the "Hidden aux camera IDs"
++         * developer option (Settings.Global camera_aux_hidden_ids). When the
++         * setting is unset, vendor.camera.aux.hiddenids is used (default "5,6"
++         * for lisa). An empty list hides nothing.
 +         */
 +        private static Set<String> getHiddenAuxCameraIds(boolean exposeAuxCamera) {
 +            Set<String> hidden = new ArraySet<>();
 +            if (exposeAuxCamera) {
 +                return hidden;
 +            }
-+            String ids = SystemProperties.get("vendor.camera.aux.hiddenids", "5,6");
++            String ids = null;
++            final Application app = ActivityThread.currentApplication();
++            if (app != null) {
++                ids = Settings.Global.getString(app.getContentResolver(),
++                        "camera_aux_hidden_ids");
++            }
++            if (ids == null) {
++                ids = SystemProperties.get("vendor.camera.aux.hiddenids", "5,6");
++            }
 +            for (String id : ids.split(",")) {
-+                hidden.add(id.trim());
++                id = id.trim();
++                if (!id.isEmpty()) {
++                    hidden.add(id);
++                }
 +            }
 +            return hidden;
 +        }
@@ -63,3 +108,18 @@ Without that property the behaviour is unchanged (all IDs exposed).
          private Set<Set<String>> extractConcurrentCameraIdListLocked(int deviceId,
                  int devicePolicy) {
              Set<Set<String>> concurrentCameraIds = new ArraySet<>();
+@@ -3073,8 +3110,9 @@ public final class CameraManager {
+         }
+ 
+         private void onStatusChangedLocked(int status, DeviceCameraInfo info) {
+-            if (!Camera.shouldExposeAuxCamera() && Integer.parseInt(info.mCameraId) >= 2) {
+-                Log.w(TAG, String.format("Ignoring status update of camera %d", info.mDeviceId));
++            if (!Camera.shouldExposeAuxCamera()
++                    && getHiddenAuxCameraIds(false).contains(info.mCameraId)) {
++                Log.w(TAG, String.format("Ignoring hidden aux camera %s", info.mCameraId));
+                 return;
+             }
+ 
+-- 
+2.43.0
+

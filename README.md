@@ -78,6 +78,27 @@ bash build.sh migrate sync
 `migrate` removes the upstream checkouts of the two device trees and installs the manifest.
 It refuses to touch a tree that has uncommitted changes or commits not pushed to the fork.
 
+## Source patches
+
+`build.sh build` applies `patches/<project>/*.patch` with `git am` on top of the synced tree:
+
+- `frameworks_base`: hides the virtual aux cameras (IDs `5,6` on lisa) from apps that are not in
+  the `vendor.camera.aux.packagelist` whitelist, which is what stops some apps from crashing
+  when they open them.
+- `packages_apps_Settings`: adds the **Hidden aux camera IDs** field to Developer options.
+
+### Hidden aux camera IDs (developer option)
+
+**Settings → System → Developer options → Hidden aux camera IDs** changes at runtime which
+camera IDs are hidden from apps outside the whitelist. Enter IDs comma-separated (e.g. `5,6`),
+or leave the field empty to hide nothing. The value is stored in
+`Settings.Global camera_aux_hidden_ids` and read by `CameraManager` every time an app enumerates
+cameras, so force-stopping and reopening the app is enough — no reboot.
+
+When the setting has never been edited, the framework falls back to the
+`vendor.camera.aux.hiddenids` vendor property (default `5,6`). To restore that behavior later,
+type `default` into the field — no adb needed.
+
 ### Optional: face detection model
 
 PixelOS also ships `/vendor/etc/camera/facedetectpp_0_5_2_model`. The file is proprietary, so it
