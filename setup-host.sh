@@ -26,6 +26,9 @@ grep -q USE_CCACHE "$HOME/.bashrc" 2>/dev/null || cat >> "$HOME/.bashrc" <<'EOF'
 export USE_CCACHE=1
 export CCACHE_EXEC=/usr/bin/ccache
 EOF
+# The build sandbox bind-mounts this directory; if it is missing, an empty file is
+# created in its place and every ccache call fails with "Not a directory"
+mkdir -p "$HOME/.cache/ccache"
 ccache -M 50G
 
 echo
