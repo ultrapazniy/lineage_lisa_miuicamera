@@ -102,6 +102,10 @@ prepare_extras() {
 
 apply_patches() {
     cd "$SRC"
+    if [ "$SKIP_PATCHES" = 1 ]; then
+        log "SKIP_PATCHES=1: not applying source patches"
+        return 0
+    fi
     # Local source patches, applied as commits on top of the synced tree.
     # They are re-applied (amended) on every 'build' after a fresh sync.
     for pdir in "$HERE"/patches/*; do

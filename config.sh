@@ -6,6 +6,10 @@ KEYS=${KEYS:-$HOME/.android-certs}
 JOBS=${JOBS:-4}
 OUTDIR=${OUTDIR:-$HOME/android/release}    # where signed zips end up
 
+# Set to 1 to build without patches/ (to rule them out when debugging a boot failure).
+# Patches already applied to the tree stay there until the next sync.
+SKIP_PATCHES=${SKIP_PATCHES:-0}
+
 # Optional path to facedetectpp_0_5_2_model (proprietary, from PixelOS /vendor/etc/camera).
 # It is copied to vendor/miuicamera-extras/ and shipped to /vendor/etc/camera if set.
 FACEDETECT_MODEL=${FACEDETECT_MODEL:-}
