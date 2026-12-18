@@ -18,6 +18,13 @@
   <!-- Unmodified upstream dependencies (from lineage.dependencies) -->
   <project name="LineageOS/android_kernel_xiaomi_sm8350"
            path="kernel/xiaomi/sm8350" remote="lisa-gh" revision="lineage-24.0" />
+
+  <!-- KernelSU-Next (legacy branch for non-GKI kernels), hooked in by
+       patches/kernel_xiaomi_sm8350. Full history: its Kbuild derives the
+       version the manager checks from the commit count. -->
+  <project name="KernelSU-Next/KernelSU-Next"
+           path="kernel/xiaomi/sm8350/KernelSU-Next" remote="lisa-gh"
+           revision="refs/tags/v3.4.0-legacy" />
   <project name="LineageOS/android_hardware_xiaomi"
            path="hardware/xiaomi" remote="lisa-gh" revision="lineage-24.0" />
 

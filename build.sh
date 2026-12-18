@@ -114,6 +114,7 @@ apply_patches() {
         case "$proj" in
             frameworks_base) tree=frameworks/base ;;
             packages_apps_Settings) tree=packages/apps/Settings ;;
+            kernel_xiaomi_sm8350) tree=kernel/xiaomi/sm8350 ;;
             *) die "no mapping for patch dir $proj" ;;
         esac
         [ -d "$tree" ] || die "$tree missing, run 'init sync' first"

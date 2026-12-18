@@ -86,6 +86,24 @@ It refuses to touch a tree that has uncommitted changes or commits not pushed to
   the `vendor.camera.aux.packagelist` whitelist, which is what stops some apps from crashing
   when they open them.
 - `packages_apps_Settings`: adds the **Hidden aux camera IDs** field to Developer options.
+- `kernel_xiaomi_sm8350`: builds [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) into the
+  kernel (root). See [KernelSU-Next](#kernelsu-next).
+
+### KernelSU-Next
+
+The local manifest checks out KernelSU-Next at `kernel/xiaomi/sm8350/KernelSU-Next`, pinned to the
+`v3.4.0-legacy` tag: the `legacy` branch is the one that still supports non-GKI kernels such as
+lisa's 5.4 (the main branch needs 5.10+). The kernel patch links it in as `drivers/kernelsu` and adds
+manual hooks (exec, faccessat, stat, read, input, reboot). The syscall-table hook mode of the legacy
+branch does not hook `reboot` or `init.rc`, so the manager cannot reach the kernel and `ksud` never
+starts; kprobe hooks are not recommended below 5.10.
+
+Install the manager APK whose versionCode matches the kernel (`v3.4.0`, `33294`) from the
+KernelSU-Next releases. The project needs its full git history (its version is derived from the
+commit count), so do not sync it with `--depth`. `SKIP_PATCHES=1` builds the kernel without KernelSU.
+
+To move to a newer legacy release, change `revision` in the manifest, `repo sync
+kernel/xiaomi/sm8350/KernelSU-Next`, rebuild, and install the matching manager.
 
 ### Hidden aux camera IDs (developer option)
 

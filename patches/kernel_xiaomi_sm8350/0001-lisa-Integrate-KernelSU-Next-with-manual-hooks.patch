@@ -1,0 +1,233 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Stanislav Voytov <voytovsm@gmail.com>
+Date: Fri, 18 Dec 2026 03:23:21 -0800
+Subject: [PATCH] lisa: Integrate KernelSU-Next with manual hooks
+
+Hook KernelSU-Next (legacy branch, checked out at KernelSU-Next/ by the
+local manifest) into the non-GKI 5.4 kernel:
+
+- drivers/kernelsu -> ../KernelSU-Next/kernel, sourced from drivers/
+- manual hooks in exec, faccessat, stat/newfstat, read, input and
+  reboot (the manager's supercall channel)
+- lisa_QGKI.config: CONFIG_KSU=y, CONFIG_KSU_MANUAL_HOOK=y
+
+The syscall table hook mode does not cover reboot and init.rc, so the
+manager cannot reach the kernel and ksud never starts; kprobes are not
+recommended below 5.10.
+---
+ arch/arm64/configs/vendor/lisa_QGKI.config |  2 ++
+ drivers/Kconfig                            |  1 +
+ drivers/Makefile                           |  2 ++
+ drivers/input/input.c                      |  9 +++++++++
+ drivers/kernelsu                           |  1 +
+ fs/exec.c                                  |  9 +++++++++
+ fs/open.c                                  |  9 +++++++++
+ fs/read_write.c                            | 10 ++++++++++
+ fs/stat.c                                  | 12 ++++++++++++
+ kernel/reboot.c                            |  7 +++++++
+ 10 files changed, 62 insertions(+)
+ create mode 120000 drivers/kernelsu
+
+diff --git a/arch/arm64/configs/vendor/lisa_QGKI.config b/arch/arm64/configs/vendor/lisa_QGKI.config
+index c1a2edddd052..a4b09b8ae363 100644
+--- a/arch/arm64/configs/vendor/lisa_QGKI.config
++++ b/arch/arm64/configs/vendor/lisa_QGKI.config
+@@ -30,3 +30,5 @@ CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE=m
+ 
+ # WiFi
+ CONFIG_CNSS_QCA6750=y
++CONFIG_KSU=y
++CONFIG_KSU_MANUAL_HOOK=y
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+index 7e846235cdaf..b530d36f1dd5 100644
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -232,4 +232,5 @@ source "drivers/counter/Kconfig"
+ 
+ source "drivers/uwb-sr100/Kconfig"
+ 
++source "drivers/kernelsu/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+index 6d3289517d3c..e50577977527 100644
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -187,3 +187,5 @@ obj-$(CONFIG_GNSS)		+= gnss/
+ obj-$(CONFIG_INTERCONNECT)	+= interconnect/
+ obj-$(CONFIG_COUNTER)		+= counter/
+ obj-$(CONFIG_NXP_SR100)         += uwb-sr100/
++
++obj-$(CONFIG_KSU) += kernelsu/
+diff --git a/drivers/input/input.c b/drivers/input/input.c
+index 45fdb9bdf08d..63d05aab35e7 100644
+--- a/drivers/input/input.c
++++ b/drivers/input/input.c
+@@ -375,9 +375,18 @@ static int input_get_disposition(struct input_dev *dev,
+ 	return disposition;
+ }
+ 
++#ifdef CONFIG_KSU
++extern bool ksu_input_hook __read_mostly;
++extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
++#endif
++
+ static void input_handle_event(struct input_dev *dev,
+ 			       unsigned int type, unsigned int code, int value)
+ {
++#ifdef CONFIG_KSU
++	if (unlikely(ksu_input_hook))
++		ksu_handle_input_handle_event(&type, &code, &value);
++#endif
+ 	int disposition = input_get_disposition(dev, type, code, &value);
+ 
+ 	if (disposition != INPUT_IGNORE_EVENT && type != EV_SYN)
+diff --git a/drivers/kernelsu b/drivers/kernelsu
+new file mode 120000
+index 000000000000..b32a3654a683
+--- /dev/null
++++ b/drivers/kernelsu
+@@ -0,0 +1 @@
++../KernelSU-Next/kernel
+\ No newline at end of file
+diff --git a/fs/exec.c b/fs/exec.c
+index 28c9a81c0218..c959492f8478 100644
+--- a/fs/exec.c
++++ b/fs/exec.c
+@@ -1745,6 +1745,11 @@ static int exec_binprm(struct linux_binprm *bprm)
+ 	return ret;
+ }
+ 
++#ifdef CONFIG_KSU
++extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,
++			       void *argv, void *envp, int *flags);
++#endif
++
+ /*
+  * sys_execve() executes a new program.
+  */
+@@ -1758,6 +1763,10 @@ static int __do_execve_file(int fd, struct filename *filename,
+ 	struct files_struct *displaced;
+ 	int retval;
+ 
++#ifdef CONFIG_KSU
++	ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
++#endif
++
+ 	if (IS_ERR(filename))
+ 		return PTR_ERR(filename);
+ 
+diff --git a/fs/open.c b/fs/open.c
+index 3f9f5fda8ebf..65b206e6147f 100644
+--- a/fs/open.c
++++ b/fs/open.c
+@@ -345,6 +345,11 @@ SYSCALL_DEFINE4(fallocate, int, fd, int, mode, loff_t, offset, loff_t, len)
+  * We do this by temporarily clearing all FS-related capabilities and
+  * switching the fsuid/fsgid around to the real ones.
+  */
++#ifdef CONFIG_KSU
++extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
++				int *mode, int *flags);
++#endif
++
+ long do_faccessat(int dfd, const char __user *filename, int mode)
+ {
+ 	const struct cred *old_cred;
+@@ -354,6 +359,10 @@ long do_faccessat(int dfd, const char __user *filename, int mode)
+ 	int res;
+ 	unsigned int lookup_flags = LOOKUP_FOLLOW;
+ 
++#ifdef CONFIG_KSU
++	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
++#endif
++
+ 	if (mode & ~S_IRWXO)	/* where's F_OK, X_OK, W_OK, R_OK? */
+ 		return -EINVAL;
+ 
+diff --git a/fs/read_write.c b/fs/read_write.c
+index 301c4a4ba1d0..da0d979b76a6 100644
+--- a/fs/read_write.c
++++ b/fs/read_write.c
+@@ -573,11 +573,21 @@ static inline loff_t *file_ppos(struct file *file)
+ 	return file->f_mode & FMODE_STREAM ? NULL : &file->f_pos;
+ }
+ 
++#ifdef CONFIG_KSU
++extern bool ksu_init_rc_hook __read_mostly;
++extern void ksu_handle_sys_read(unsigned int fd);
++#endif
++
+ ssize_t ksys_read(unsigned int fd, char __user *buf, size_t count)
+ {
+ 	struct fd f = fdget_pos(fd);
+ 	ssize_t ret = -EBADF;
+ 
++#ifdef CONFIG_KSU
++	if (unlikely(ksu_init_rc_hook))
++		ksu_handle_sys_read(fd);
++#endif
++
+ 	if (f.file) {
+ 		loff_t pos, *ppos = file_ppos(f.file);
+ 		if (ppos) {
+diff --git a/fs/stat.c b/fs/stat.c
+index 298eb77668a7..74944b5c4fc8 100644
+--- a/fs/stat.c
++++ b/fs/stat.c
+@@ -165,6 +165,11 @@ EXPORT_SYMBOL(vfs_statx_fd);
+  *
+  * 0 will be returned on success, and a -ve error code if unsuccessful.
+  */
++#ifdef CONFIG_KSU
++extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
++extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);
++#endif
++
+ int vfs_statx(int dfd, const char __user *filename, int flags,
+ 	      struct kstat *stat, u32 request_mask)
+ {
+@@ -172,6 +177,10 @@ int vfs_statx(int dfd, const char __user *filename, int flags,
+ 	int error = -EINVAL;
+ 	unsigned int lookup_flags = LOOKUP_FOLLOW | LOOKUP_AUTOMOUNT;
+ 
++#ifdef CONFIG_KSU
++	ksu_handle_stat(&dfd, &filename, &flags);
++#endif
++
+ 	if ((flags & ~(AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT |
+ 		       AT_EMPTY_PATH | KSTAT_QUERY_FLAGS)) != 0)
+ 		return -EINVAL;
+@@ -378,6 +387,9 @@ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
+ 
+ 	if (!error)
+ 		error = cp_new_stat(&stat, statbuf);
++#ifdef CONFIG_KSU
++	ksu_handle_newfstat_ret(&fd, &statbuf);
++#endif
+ 
+ 	return error;
+ }
+diff --git a/kernel/reboot.c b/kernel/reboot.c
+index 790c2f514a55..2cea8b0967a3 100644
+--- a/kernel/reboot.c
++++ b/kernel/reboot.c
+@@ -310,6 +310,9 @@ DEFINE_MUTEX(system_transition_mutex);
+  *
+  * reboot doesn't sync: do that yourself before calling this.
+  */
++#ifdef CONFIG_KSU
++extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);
++#endif
+ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
+ 		void __user *, arg)
+ {
+@@ -317,6 +320,10 @@ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
+ 	char buffer[256];
+ 	int ret = 0;
+ 
++#ifdef CONFIG_KSU
++	ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
++#endif
++
+ 	/* We only trust the superuser with rebooting the system. */
+ 	if (!ns_capable(pid_ns->user_ns, CAP_SYS_BOOT))
+ 		return -EPERM;
